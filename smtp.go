@@ -77,6 +77,10 @@ type MailOptions struct {
 
 	// Value of MT-PRIORITY= or nil if unset.
 	MTPriority *int
+
+	// Time before which the server holds the message, sent as HOLDUNTIL=
+	// (RFC 4865, FUTURERELEASE). The zero value sends at once.
+	HoldUntil time.Time
 }
 
 type DSNNotify string

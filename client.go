@@ -517,6 +517,13 @@ func (c *Client) Mail(from string, opts *MailOptions) error {
 		}
 		sb.WriteString(fmt.Sprintf(" MT-PRIORITY=%d", *opts.MTPriority))
 	}
+	if opts != nil && !opts.HoldUntil.IsZero() {
+		// A server without FUTURERELEASE would send the message at once.
+		if _, ok := c.ext["FUTURERELEASE"]; !ok {
+			return errors.New("smtp: server does not support FUTURERELEASE")
+		}
+		fmt.Fprintf(&sb, " HOLDUNTIL=%s", opts.HoldUntil.UTC().Format(time.RFC3339))
+	}
 	if _, _, err := c.cmd(250, "%s", sb.String()); err != nil {
 		return err
 	}

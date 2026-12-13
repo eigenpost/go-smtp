@@ -1469,3 +1469,34 @@ func TestClientMTPRIORITY(t *testing.T) {
 		t.Errorf("wrote %q; want %q", actualcmds, client)
 	}
 }
+
+func TestClientHoldUntil(t *testing.T) {
+	server := strings.Join(strings.Split("250 ok\n", "\n"), "\r\n")
+	client := strings.Join(strings.Split("MAIL FROM:<e@example.com> HOLDUNTIL=2027-01-02T03:04:05Z\n", "\n"), "\r\n")
+
+	var wrote bytes.Buffer
+	var fake faker
+	fake.ReadWriter = struct {
+		io.Reader
+		io.Writer
+	}{
+		strings.NewReader(server),
+		&wrote,
+	}
+	c := NewClient(fake)
+	c.didHello = true
+	at := time.Date(2027, 1, 2, 4, 4, 5, 0, time.FixedZone("CET", 3600))
+
+	c.ext = map[string]string{}
+	if err := c.Mail("e@example.com", &MailOptions{HoldUntil: at}); err == nil {
+		t.Fatal("held without FUTURERELEASE")
+	}
+	c.ext = map[string]string{"FUTURERELEASE": "31536000 2028-01-01T00:00:00Z"}
+	if err := c.Mail("e@example.com", &MailOptions{HoldUntil: at}); err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
+	if actualcmds := wrote.String(); client != actualcmds {
+		t.Errorf("wrote %q; want %q", actualcmds, client)
+	}
+}
